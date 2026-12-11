@@ -15,6 +15,20 @@
 | D5 | The weekly status report is triggered manually in v1. Scheduling is a later feature (§13). | B5 |
 | D6 | Artifacts stay under `spec/` and `spec/features/`, not Spec Kit's default `.specify/` and `specs/` (§9.3). | A3 |
 | D7 | The app complements the existing script and agent workflow (§1.5). | A10 |
+| D8 | **Interim, temporary:** the first Jira slice (FR-2) authenticates with a Jira API token from the environment instead of per-user OAuth, and runs synchronously instead of through the queue. See §0.3. | Prototype review |
+
+### 0.3 Interim deviations in the current prototype
+
+The Jira issue-creation slice was built before Phases 2 and 3, so it departs from decisions D1, D2 and D4. These items are removed when OAuth sign-in and the run engine land.
+
+| Deviation | Spec says | Prototype does | Risk and mitigation |
+|-----------|-----------|----------------|---------------------|
+| Credential | Per-user OAuth (D1, D2) | One Jira API token from `JIRA_BASE_URL`, `JIRA_EMAIL`, `JIRA_API_TOKEN` | Every caller acts as the token's owner. Use only on a trusted local machine. |
+| Sign-in | Every route needs a session | No authentication | Anyone who can reach the API can create issues. Mitigations: the endpoint needs `Idempotency-Key` and `X-Requested-With`, JSON bodies force a CORS preflight that the origin allowlist rejects, and the rate limit applies. Do not expose it. |
+| Execution | `202` plus a queued run (D4) | Synchronous: `201` when created, `200` when an earlier request with the same key is found | No retries or backoff inside the call; a slow Jira holds the request up to 30 s |
+| Duplicates | Run-id label plus run table (§4.4) | `Idempotency-Key` becomes a `jca-<uuid>` label that is searched before creating | Jira's search index can lag a few seconds, so an immediate retry after success may still duplicate |
+| Pickers | Project and issue-type choices from the API (FR-2.3) | Free-text project key and issue type | Wrong values are reported by Jira as `UPSTREAM_REJECTED` |
+| Run history | Every run is stored (FR-7) | Not stored | No audit trail |
 
 ### 0.2 Assumptions (not yet confirmed; change them if wrong)
 
@@ -276,7 +290,7 @@ Base path `/api/v1`. All routes except `/auth/*`, `/healthz` and `/readyz` requi
 | `GET /me` | Current user and role | |
 | `GET /jira/projects` | Projects the user can create issues in | |
 | `GET /jira/projects/:key/issue-types` | Issue types for a project | |
-| `POST /jira-issues` | Create issue run | `202`, `Idempotency-Key` required |
+| `POST /jira-issues` | Create issue run | `202`, `Idempotency-Key` required. **Interim:** synchronous, `201` or `200` (see §0.3), plus `X-Requested-With: jca` |
 | `PATCH /jira-issues/:key` | Update issue run | `202`, `Idempotency-Key` required |
 | `POST /jira-issue-batches` | Bulk create (CSV upload) | `202`, `multipart/form-data` |
 | `POST /status-reports` | Generate and publish report | `202` |
@@ -331,6 +345,7 @@ Required environment variables (all validated by zod at startup; `.env.example` 
 | `TOKEN_ENCRYPTION_KEY`, `TOKEN_ENCRYPTION_KEY_ID` | AES-256-GCM key (32 bytes, base64) and its id |
 | `ATLASSIAN_CLIENT_ID`, `ATLASSIAN_CLIENT_SECRET`, `ATLASSIAN_REDIRECT_URI` | OAuth 2.0 (3LO) app credentials |
 | `ATLASSIAN_SITE_URL` | The one Atlassian Cloud site |
+| `JIRA_BASE_URL`, `JIRA_EMAIL`, `JIRA_API_TOKEN` | **Interim** (§0.3). Optional, but all three or none. Without them the issue endpoint answers 503. |
 | `ADMIN_ATLASSIAN_ACCOUNT_IDS` | Comma-separated admin account ids |
 | `APP_DEFAULT_TIME_ZONE` | IANA zone for report weeks |
 | `RUN_RETENTION_DAYS` (180), `WORKER_CONCURRENCY` (5), `EXPORT_MAX_ISSUES` (10000), `RATE_LIMIT_PER_MINUTE` (100) | Tunables with defaults |

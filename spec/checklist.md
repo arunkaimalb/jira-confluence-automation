@@ -2,7 +2,7 @@
 
 Comparison of [specification.md](./specification.md) v1.1.0 with the code in the repository on **2026-12-11**. For every requirement: **is it implemented?** and **does it work?**
 
-**Scope of the code today:** the foundation slice only: the API skeleton (`/healthz`, `/readyz`, error handling, rate limiting, security headers, config), the shared error schema, a status page and typed API client in the frontend, a PostgreSQL 15 Docker Compose setup, ESLint, Prettier, commitlint, a CI workflow, Dependabot, and the `.gitignore` update (task T0.1). Nothing from FR-1 to FR-8 exists yet. All of it is **uncommitted** (nothing is on `main` beyond the initial commit).
+**Scope of the code today:** the foundation slice (API skeleton, error handling, rate limiting, security headers, config, shared error schema, status page, typed API client, PostgreSQL 15 Docker Compose, ESLint, Prettier, commitlint, CI, Dependabot) **plus one interim product feature**: Jira issue creation (FR-2) with an API-token credential, run synchronously, and tested against mocked Jira responses (spec §0.3). It was built as five incremental commits (shared schemas, ADF converter, Jira client, endpoint, web form). Nothing else from FR-1 to FR-8 exists yet. The prototype has never contacted a real Jira site.
 
 **Status of this document:** first written as a gap list, then every unchecked item was triaged (see "Triage of every unchecked item" at the end). Real gaps in the foundation slice were implemented and re-verified; the rows below show the current state.
 
@@ -35,34 +35,34 @@ Comparison of [specification.md](./specification.md) v1.1.0 with the code in the
 
 ## Summary
 
-**230 requirements checked.** Of these, 109 are built in some form (87 Yes, 22 Partial), 110 are not built, and 11 cannot be judged yet (8 N/A, 3 Unknown). Of the 109 built, 101 were verified working, 6 are untested (CI and Dependabot only run on GitHub), and 2 have nothing to run. **No built requirement failed a check.** (The previous version of this checklist had 229 rows and 7 "Deviates"; those were resolved, and one row, `RATE_LIMIT_PER_MINUTE`, was added.)
+**231 requirements checked.** Of these, 124 are built in some form (95 Yes, 29 Partial), 96 are not built, and 11 cannot be judged yet (8 N/A, 3 Unknown). Of the 124 built, 114 were verified working, 8 are untested (CI and Dependabot only run on GitHub; the Jira client has never talked to a real Jira site), and 2 have nothing to run. **No built requirement failed a check.** (The previous version had 230 rows; one row, the interim `JIRA_*` variables, was added, and the Jira issue-creation slice moved six FR-2 rows and several others forward.)
 
 | Status | Count | Share |
 |--------|-------|-------|
-| Yes | 87 | 38% |
-| Partial | 22 | 10% |
+| Yes | 95 | 41% |
+| Partial | 29 | 13% |
 | Deviates | 0 | 0% |
-| No | 110 | 48% |
+| No | 96 | 42% |
 | N/A | 8 | 3% |
 | Unknown | 3 | 1% |
 
 | Section | Yes | Partial | Deviates | No | N/A | Unknown |
 |---------|-----|---------|----------|----|-----|---------|
 | §0 Decisions | 1 | 2 | 0 | 4 | 0 | 0 |
-| §1 Overview | 2 | 1 | 0 | 5 | 0 | 0 |
-| §2 Functional requirements (FR-1 to FR-8) | 0 | 0 | 0 | 33 | 0 | 0 |
-| §3 Technology stack | 26 | 1 | 0 | 4 | 0 | 0 |
-| §4 Architecture | 6 | 2 | 0 | 19 | 0 | 0 |
+| §1 Overview | 2 | 2 | 0 | 4 | 0 | 0 |
+| §2 Functional requirements (FR-1 to FR-8) | 5 | 0 | 0 | 28 | 0 | 0 |
+| §3 Technology stack | 26 | 2 | 0 | 3 | 0 | 0 |
+| §4 Architecture | 8 | 5 | 0 | 14 | 0 | 0 |
 | §5 Data model | 0 | 0 | 0 | 7 | 1 | 0 |
-| §6 API surface | 2 | 0 | 0 | 13 | 0 | 0 |
-| §7 Non-functional and security | 12 | 4 | 0 | 3 | 3 | 1 |
-| §8 Configuration | 5 | 2 | 0 | 7 | 0 | 0 |
+| §6 API surface | 2 | 1 | 0 | 12 | 0 | 0 |
+| §7 Non-functional and security | 12 | 5 | 0 | 2 | 3 | 1 |
+| §8 Configuration | 6 | 2 | 0 | 7 | 0 | 0 |
 | §9 Folder structure | 11 | 5 | 0 | 7 | 0 | 0 |
 | §10 Coding standards | 19 | 3 | 0 | 1 | 4 | 0 |
 | §11 Testing and CI/CD | 2 | 2 | 0 | 6 | 0 | 2 |
 | §12 Repository hygiene | 1 | 0 | 0 | 1 | 0 | 0 |
 
-The foundation slice is complete and enforced by tooling. The product itself (FR-1 to FR-8, the data model and the Atlassian integration) is not started; those rows are marked out of scope for this slice in the triage below.
+The foundation slice is complete and enforced by tooling, and one product feature (Jira issue creation, FR-2) now exists as an interim prototype (spec §0.3): API-token credential, synchronous, tested with mocked Jira. The rest of the product (FR-1, FR-3 to FR-8, the data model and the Confluence integration) is not started; those rows are marked out of scope for this slice in the triage below.
 
 ---
 
@@ -85,7 +85,7 @@ The foundation slice is complete and enforced by tooling. The product itself (FR
 | 1.5-a | New application code goes under `apps/` and `packages/` | Yes | Verified | `apps/api`, `apps/web`, `packages/shared` |
 | 1.5-b | App does not import from `project-jira-automation/` | Yes | Verified | No such imports |
 | 1.5-c | Report uses the structure of `create-status-report.agent.md` | No | n/a | No report |
-| 1.6-S1 | Create a Jira issue in 15 s in 95% of runs | No | n/a | No issue creation |
+| 1.6-S1 | Create a Jira issue in 15 s in 95% of runs | Partial | Untested | Built end to end and tested against mocked Jira responses. Never run against a real Jira site, so the 15 s target is unmeasured. |
 | 1.6-S2 | Failures show an error code and are never shown as success | Partial | Verified | The error shape and the health failure display work (503 shown as "Unavailable"). Atlassian failures do not exist yet. |
 | 1.6-S3 | Report published in one user action | No | n/a | |
 | 1.6-S4 | Retry never creates duplicates | No | n/a | |
@@ -102,12 +102,12 @@ All of FR-1 to FR-8 are **not started**: there is no OAuth, Jira or Confluence c
 | FR-1.3 | Create or update the user on first sign-in | No | n/a | No `users` table |
 | FR-1.4 | Sign-out ends the session only; disconnect deletes tokens | No | n/a | |
 | FR-1.5 | Invalid refresh token returns `ATLASSIAN_REAUTH_REQUIRED` without signing out | No | n/a | Code exists in the shared list but is never emitted |
-| FR-2.1 | Create-issue inputs and limits | No | n/a | |
-| FR-2.2 | Plain text to ADF conversion | No | n/a | |
-| FR-2.3 | UI loads project and issue-type choices from the API | No | n/a | |
-| FR-2.4 | Success shows `issueKey` and `browseUrl` | No | n/a | |
-| FR-2.5 | Jira validation failures surfaced in `details` | No | n/a | |
-| FR-2.6 | Acceptance scenarios for create-issue | No | n/a | |
+| FR-2.1 | Create-issue inputs and limits | Yes | Verified | Shared zod schema enforces every FR-2.1 limit (17 shared tests); the API (field-level errors) and the form both validate with it. The `jca-` label prefix is reserved. |
+| FR-2.2 | Plain text to ADF conversion | Yes | Verified | `services/adf.ts`, 11 tests (paragraphs, bullets, hard breaks, literal HTML/Markdown, empty input) |
+| FR-2.3 | UI loads project and issue-type choices from the API | No | n/a | Deferred: needs the project and issue-type metadata endpoints. The form uses free-text project key and issue type. |
+| FR-2.4 | Success shows `issueKey` and `browseUrl` | Yes | Verified | Form shows the key as a link (component tests); the API returns both. Verified against mocked Jira only. |
+| FR-2.5 | Jira validation failures surfaced in `details` | Yes | Verified | Jira's `errorMessages` and `errors` reach `details.upstream` and are listed in the form (client, API and form tests) |
+| FR-2.6 | Acceptance scenarios for create-issue | Yes | Verified | Success, Jira 400 → `UPSTREAM_REJECTED`, rejected credentials → `ATLASSIAN_REAUTH_REQUIRED`, all passing with mocked Jira. Not run against a real site. |
 | FR-3.1 | CSV upload (max 1 MB, 200 rows) | No | n/a | |
 | FR-3.2 | Whole-file validation with per-row errors | No | n/a | |
 | FR-3.3 | Rows run as items; `succeeded`/`partially_failed`/`failed` | No | n/a | |
@@ -162,7 +162,7 @@ All of FR-1 to FR-8 are **not started**: there is no OAuth, Jira or Confluence c
 | 3-25 | Prettier 3.x | Yes | Verified | `.prettierrc.json`; code reformatted; `format:check` passes |
 | 3-26 | `commitlint` | Yes | Verified | `commitlint.config.js`; accepts `feat(api): add rate limiting`, rejects `added some stuff` |
 | 3-27 | Docker Compose v2 | Yes | Verified | `docker-compose` 5.8.1 (standalone) |
-| 3-28 | Jira, Jira Software and Confluence REST APIs | No | n/a | |
+| 3-28 | Jira, Jira Software and Confluence REST APIs | Partial | Untested | Jira Cloud API v3 client built and tested with mocked responses. The endpoints (`/rest/api/3/issue`, `/rest/api/3/search/jql`) were not checked against a live site. Agile and Confluence APIs are not used yet. |
 | 3-29 | TypeScript everywhere | Yes | Verified | No `.js` source |
 | 3-30 | Postgres via Compose locally with a pinned 15.x tag | Yes | Verified | `postgres:15.20` |
 | 3-31 | Use built-in `fetch`; no `axios` | Yes | Verified | `fetch` in the web health client; no `axios` anywhere |
@@ -183,17 +183,17 @@ All of FR-1 to FR-8 are **not started**: there is no OAuth, Jira or Confluence c
 | 4.3-c | Retryable vs non-retryable error classes | No | n/a | |
 | 4.3-d | Worker concurrency; one active run per key | No | n/a | |
 | 4.3-e | Stuck-run sweep after 15 minutes | No | n/a | |
-| 4.4-a | `Idempotency-Key` header and unique index | No | n/a | |
-| 4.4-b | Jira label pre-check before create | No | n/a | |
+| 4.4-a | `Idempotency-Key` header and unique index | Partial | Verified | The header is required and validated as a UUID on `POST /jira-issues`. No run table or unique index (no database tables yet). |
+| 4.4-b | Jira label pre-check before create | Yes | Verified | Searches for the `jca-<key>` label first and returns the earlier issue (200); tested. The prototype labels with the Idempotency-Key, not a run id (spec §0.3). |
 | 4.4-c | Confluence `jca.runId` property | No | n/a | |
 | 4.4-d | Partial-failure recovery rule | No | n/a | |
-| 4.5-a | `jiraClient` and `confluenceClient` behind interfaces | No | n/a | |
+| 4.5-a | `jiraClient` and `confluenceClient` behind interfaces | Partial | Verified | `jiraClient` behind the `JiraClient` interface (faked in service and route tests). No Confluence client. |
 | 4.5-b | Cloud-id base URLs | No | n/a | |
-| 4.5-c | Atlassian responses parsed with zod | No | n/a | |
+| 4.5-c | Atlassian responses parsed with zod | Partial | Verified | Jira responses parsed with zod; an unexpected body becomes `UPSTREAM_INVALID_RESPONSE` (tested). No Confluence responses yet. |
 | 4.6-a | Error body `{error:{code,message,details,requestId}}` | Yes | Verified | Tests for 404, 400, 413; the 500 path checked with a probe; `curl` output matches |
 | 4.6-b | The shared error code list | Yes | Verified | All 17 codes in `@jca/shared` with a zod schema; 3 unit tests |
 | 4.6-c | HTTP status per code | Yes | Verified | `STATUS_BY_CODE` matches the spec table (code review). Only `NOT_FOUND`, `VALIDATION_ERROR` and `INTERNAL_ERROR` are emitted today. |
-| 4.6-d | `VALIDATION_ERROR` carries `details.fields` | No | n/a | No field-level validation yet |
+| 4.6-d | `VALIDATION_ERROR` carries `details.fields` | Yes | Verified | `{path, message}` per problem, including the `Idempotency-Key` header (tests; live `curl`) |
 | 4.6-e | Oversized body → `VALIDATION_ERROR` | Yes | Verified | Returns 413 with `VALIDATION_ERROR`. Spec §4.6 updated to state this (the code was right; the table was incomplete). |
 | 4.6-f | Unexpected error → `INTERNAL_ERROR` 500 with a generic message | Yes | Verified | Permanent test `tests/unit/errorHandler.test.ts`: generic message, internal text not leaked |
 | 4.6-g | Frontend acts on `code`; only `UNAUTHENTICATED` signs out | Partial | Verified | `apps/web/src/api/client.ts` parses the shared error shape and calls `onUnauthenticated` only for `UNAUTHENTICATED` (5 tests). No page uses it yet, and the sign-out flow arrives with Phase 2. |
@@ -221,7 +221,7 @@ All of FR-1 to FR-8 are **not started**: there is no OAuth, Jira or Confluence c
 | 6-03 | `GET /auth/login`, `GET /auth/callback`, `POST /auth/logout`, `DELETE /auth/connection` | No | n/a | |
 | 6-04 | `GET /me` | No | n/a | |
 | 6-05 | `GET /jira/projects`, `GET /jira/projects/:key/issue-types` | No | n/a | |
-| 6-06 | `POST /jira-issues`, `PATCH /jira-issues/:key` | No | n/a | |
+| 6-06 | `POST /jira-issues`, `PATCH /jira-issues/:key` | Partial | Verified | `POST /api/v1/jira-issues` only, and synchronous (`201`/`200`) rather than `202` + run (spec §0.3). No `PATCH`. |
 | 6-07 | `POST /jira-issue-batches` | No | n/a | |
 | 6-08 | `POST /status-reports` | No | n/a | |
 | 6-09 | `POST /exports`, `GET /runs/:id/artifact` | No | n/a | |
@@ -246,13 +246,13 @@ All of FR-1 to FR-8 are **not started**: there is no OAuth, Jira or Confluence c
 | 7.1-h | Run id and attempt on every worker log line | N/A | n/a | No worker |
 | 7.1-i | `/healthz` and `/readyz` | Yes | Verified | See 6-01 and 6-02 |
 | 7.2-a | Cookies HttpOnly, Secure, SameSite=Lax | No | n/a | No cookies |
-| 7.2-b | `X-Requested-With: jca` header and `Origin` check on state-changing requests | No | n/a | |
+| 7.2-b | `X-Requested-With: jca` header and `Origin` check on state-changing requests | Partial | Verified | The header is required on state-changing `/api/v1` requests (tests; live `curl` returns 403 without it). No `Origin` check yet. |
 | 7.2-c | CORS only for `CORS_ALLOWED_ORIGINS` | Yes | Verified | Allowed origin gets the header; `evil.test` does not (tests + `curl`) |
 | 7.2-d | `helmet` defaults plus CSP `default-src 'self'` | Yes | Verified | Header contains `default-src 'self'` among helmet's other default directives |
 | 7.2-e | Request body limit 1 MB | Yes | Verified | 1.1 MB body rejected with 413 |
 | 7.2-f | Rate limits: 100/min per user, 10/min per IP on `/auth/*` | Partial | Verified | General limit of 100/min per IP (`RATE_LIMIT_PER_MINUTE`), health probes exempt, 429 `RATE_LIMITED` with `Retry-After` (2 tests; live run: 98 × 404, then 429). Per-user keying and the 10/min `/auth/*` limit wait for sessions and auth routes. |
 | 7.2-g | Render Jira text as plain text; ban `dangerouslySetInnerHTML` (ESLint) | Yes | Verified | ESLint `no-restricted-syntax` rejects it (confirmed with a planted violation); not used anywhere |
-| 7.2-h | zod validation at every boundary | Partial | Verified | Environment only (tests); no request bodies or Atlassian responses exist yet |
+| 7.2-h | zod validation at every boundary | Partial | Verified | Environment, request bodies, the Idempotency-Key header and Jira responses are validated (tests). No CSV or Confluence input yet. |
 | 7.2-i | Parameterized SQL only | Yes | Verified | Only the constant `select 1`; nothing to parameterize yet |
 | 7.2-j | JQL passed as a parameter | N/A | n/a | |
 | 7.2-k | `.env` git-ignored | Yes | Verified | `git check-ignore -v .env` matches rule on line 4; `.env.example` stays trackable |
@@ -278,6 +278,7 @@ All of FR-1 to FR-8 are **not started**: there is no OAuth, Jira or Confluence c
 | 8-12 | `.env.example` with placeholders only | Yes | Verified | Placeholder values. Includes `POSTGRES_PASSWORD` and `POSTGRES_PORT`, which are not in the spec's table (used by Compose). |
 | 8-13 | Environments `local`, `ci`, `production` | Partial | Verified | Local works; `ci.yml` defines the CI environment (not run on GitHub); production is Phase 8 |
 | 8-14 | `RATE_LIMIT_PER_MINUTE` (added to the spec) | Yes | Verified | Default 100, validated by zod; in `.env.example` and spec §8 |
+| 8-15 | `JIRA_BASE_URL`, `JIRA_EMAIL`, `JIRA_API_TOKEN` (interim, added to the spec) | Yes | Verified | Optional but all-or-none; https URL required; trailing slash stripped; blank values treated as unset; the token never appears in errors (4 tests). Commented placeholders in `.env.example`. |
 
 ## §9 Folder structure
 
@@ -393,7 +394,8 @@ Every row that was not "Yes" in the first version of this checklist was sorted i
 |-----|------|----------|
 | FR-1.1 to FR-1.5, 0-D1, 0-D2, 0-D3 (token encryption part), 4.2-a to 4.2-d, 7.2-a, 7.2-b, 8-04 to 8-08, 6-03, 6-04, 9-07 (session and auth middleware), 10.4-a (auth part) | Atlassian sign-in, sessions, roles, token encryption and refresh, CSRF header and Origin checks, auth routes and their env vars | Phase 2 (tasks T2.1 to T2.7) |
 | 0-D4, 4.1-b, 4.3-a to 4.3-e, 4.4-a, 7.1-b, 7.1-h, 9-09, 3-15, 5-02, 5-04 to 5-06, 8-10 (`WORKER_CONCURRENCY`, `RUN_RETENTION_DAYS`), FR-7.1 to FR-7.4, 1.6-S5, 6-10, 6-13, 6-15, 4.6-h | Queue, worker, run lifecycle, retries, idempotency keys, run history | Phase 3 (T3.1 to T3.8) |
-| FR-2.1 to FR-2.6, FR-4.1, FR-4.2, 1.6-S1, 1.6-S4, 4.4-b, 4.4-d, 4.5-a to 4.5-c, 6-05, 6-06, 11.1-f | Jira client, issue create and update, duplicate protection and its partial-failure rule, smoke test | Phase 4 and 5 (T4.x, T5.1) |
+| FR-2.3, 1.6-S4 (part), 4.4-d, 4.5-a to 4.5-c (Confluence part), 6-05, 11.1-f | Project and issue-type pickers (metadata endpoints), the run table and unique index behind idempotency, the partial-failure rule, a smoke test against a real Jira site | Phase 4 (T4.x), after OAuth (Phase 2) and the run engine (Phase 3) |
+| FR-4.1, FR-4.2 | Update an issue | Phase 5 (T5.1) |
 | FR-3.1 to FR-3.4, 6-07 | CSV bulk create | Phase 5 (T5.2 to T5.4) |
 | FR-5.1 to FR-5.6, 0-D5, 1.5-c, 1.6-S3, 4.4-c, 6-08, 7.2-j, 8-09 | Weekly status report, Confluence client | Phase 6 (T6.x) |
 | FR-6.1 to FR-6.4, FR-8.1, FR-8.2, 6-09, 8-10 (`EXPORT_MAX_ISSUES`) | Export and admin | Phase 7 (T7.x) |

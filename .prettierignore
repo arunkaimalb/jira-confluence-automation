@@ -1,0 +1,16 @@
+node_modules
+dist
+coverage
+package-lock.json
+*.md
+.vscode
+.github/skills
+.github/prompts
+.github/copilot-instructions.md
+spec
+instructions
+tools
+work
+echo-mcp
+hello-genai
+project-jira-automation

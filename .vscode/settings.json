@@ -1,0 +1,8 @@
+{
+  "github.copilot.chat.codeGeneration.useInstructionFiles": true,
+  "chat.mcp.access": "all",
+  "chat.agent.maxRequests": 250,
+  "airun.settings": {
+    "workspaceId": "bab70828-4fe4-4143-97c2-b69bd0ccf872"
+  }
+}

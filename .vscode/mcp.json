@@ -1,0 +1,17 @@
+{
+  "servers": {
+    "echo-mac": {
+      "type": "stdio",
+      "command": "bash",
+      "args": ["${workspaceFolder}/echo-mcp/mcp-echo.sh"]
+    }
+  }
+}
+{ 
+  "servers": { 
+    "github": { 
+      "type": "http", 
+      "url": "https://api.githubcopilot.com/mcp/"
+    }  
+  }  
+}  

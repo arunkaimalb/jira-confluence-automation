@@ -1,4 +1,5 @@
 import { createApp } from './app.js';
+import { createJiraClient } from './clients/jiraClient.js';
 import { ConfigError, loadConfig, type Config } from './config/index.js';
 import { createPool } from './db/index.js';
 import { createLogger } from './logger.js';
@@ -16,7 +17,20 @@ try {
 
 const logger = createLogger(config.LOG_LEVEL);
 const pool = createPool(config.DATABASE_URL, logger);
-const app = createApp({ config, pool, logger });
+const { JIRA_BASE_URL, JIRA_EMAIL, JIRA_API_TOKEN } = config;
+const jira =
+  JIRA_BASE_URL && JIRA_EMAIL && JIRA_API_TOKEN
+    ? {
+        baseUrl: JIRA_BASE_URL,
+        client: createJiraClient({
+          baseUrl: JIRA_BASE_URL,
+          email: JIRA_EMAIL,
+          apiToken: JIRA_API_TOKEN,
+        }),
+      }
+    : undefined;
+logger.info({ jiraConfigured: jira !== undefined }, 'jira integration');
+const app = createApp({ config, pool, logger, jira });
 
 const server = app.listen(config.PORT, () => {
   logger.info({ port: config.PORT }, 'api listening');

@@ -6,16 +6,21 @@ import type { Pool } from './db/index.js';
 import type { Logger } from './logger.js';
 import { errorHandler, notFoundHandler, requestId, requestLogger } from './middleware/http.js';
 import { createRateLimiter, type RateLimitOptions } from './middleware/rateLimit.js';
+import { requireCustomHeader } from './middleware/requireCustomHeader.js';
 import { createHealthRouter } from './routes/health.js';
+import { createJiraIssuesRouter } from './routes/jiraIssues.js';
+import { createJiraIssueService, type JiraConnection } from './services/jiraIssueService.js';
 
 export interface AppDependencies {
   config: Config;
   pool: Pool;
   logger: Logger;
   rateLimit?: RateLimitOptions;
+  // Undefined when Jira is not configured; the endpoint then answers 503.
+  jira?: JiraConnection | undefined;
 }
 
-export function createApp({ config, pool, logger, rateLimit }: AppDependencies): Express {
+export function createApp({ config, pool, logger, rateLimit, jira }: AppDependencies): Express {
   const app = express();
 
   app.use(requestId);
@@ -34,6 +39,7 @@ export function createApp({ config, pool, logger, rateLimit }: AppDependencies):
   app.use(express.json({ limit: '1mb' }));
 
   app.use(createHealthRouter(pool));
+  app.use('/api/v1', requireCustomHeader, createJiraIssuesRouter(createJiraIssueService(jira)));
 
   app.use(notFoundHandler);
   app.use(errorHandler(logger));

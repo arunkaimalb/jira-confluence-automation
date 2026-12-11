@@ -49,5 +49,14 @@ export function createApiClient({ onUnauthenticated }: ApiClientOptions = {}) {
     throw new ApiError(code, message, response.status, details, requestId);
   }
 
-  return { request, get: <T>(path: string) => request<T>(path) };
+  return {
+    request,
+    get: <T>(path: string) => request<T>(path),
+    post: <T>(path: string, body: unknown, headers: Record<string, string> = {}) =>
+      request<T>(path, {
+        method: 'POST',
+        body: JSON.stringify(body),
+        headers: { 'Content-Type': 'application/json', ...headers },
+      }),
+  };
 }

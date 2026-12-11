@@ -11,6 +11,7 @@ export default defineConfig({
     proxy: {
       '/healthz': apiTarget,
       '/readyz': apiTarget,
+      '/api': apiTarget,
     },
   },
 });

@@ -16,6 +16,11 @@
   font-size: 1.1rem;
 }
 
+.nav {
+  display: flex;
+  gap: 4px;
+}
+
 .link {
   color: #cfe0ff;
   text-decoration: none;

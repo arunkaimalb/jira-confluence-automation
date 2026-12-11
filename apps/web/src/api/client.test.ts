@@ -24,6 +24,19 @@ describe('api client', () => {
     expect((init.headers as Record<string, string>)['X-Requested-With']).toBe('jca');
   });
 
+  it('posts JSON with the CSRF header and any extra headers', async () => {
+    const fetchMock = stubFetch(new Response('{"ok":true}', { status: 201 }));
+    await createApiClient().post('/x', { a: 1 }, { 'Idempotency-Key': 'k1' });
+    const init = (fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1];
+    expect(init.method).toBe('POST');
+    expect(init.body).toBe('{"a":1}');
+    expect(init.headers).toMatchObject({
+      'Content-Type': 'application/json',
+      'X-Requested-With': 'jca',
+      'Idempotency-Key': 'k1',
+    });
+  });
+
   it('exposes the code, details and request id from an error body', async () => {
     stubFetch(new Response(errorBody('VALIDATION_ERROR'), { status: 400 }));
     const error = await createApiClient()
